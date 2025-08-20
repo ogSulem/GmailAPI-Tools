@@ -1,324 +1,210 @@
-# Gmail API Tools 🚀
+# Gmail API Tools ✉️🚀
 
-Полноценный инструмент для работы с Gmail API с поддержкой различных методов аутентификации и отправки писем.
+Надёжный и удобный набор инструментов для работы с Gmail: аутентификация (2 режима), автообновление токенов, отправка писем через Gmail API и SMTP, вложения, массовые рассылки. Сфокусирован на простоте интеграции и долгосрочной, бесперебойной работе.
 
-## 📋 Возможности
+<p align="left">
+  <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.8%2B-3776AB.svg?logo=python&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-4c1.svg"></a>
+  <a href="https://developers.google.com/gmail/api"><img alt="Gmail API" src="https://img.shields.io/badge/Gmail-API-DB4437.svg?logo=gmail&logoColor=white"></a>
+</p>
 
-- ✅ **Онлайн аутентификация** через OAuth 2.0
-- ✅ **Офлайн аутентификация** с проверкой токенов
-- ✅ **SMTP отправка** писем
-- ✅ **API отправка** через Gmail API
-- ✅ **Универсальный отправитель** с выбором метода
-- ✅ **Массовая отправка** писем
-- ✅ **Резервное копирование** токенов
-- ✅ **Подробное логирование** всех операций
+---
 
-## 🛠 Установка
+## 🔎 Зачем это нужно
+- Быстро подключиться к Gmail API без боли.
+- Авторизоваться один раз — и забыть: токены обновляются сами.
+- Выбрать удобный способ аутентификации (локально в один клик, либо «ссылка+код» для удалённых сценариев).
+- Отправлять письма «как человек» (Gmail API) или «как сервер» (SMTP) — одним универсальным интерфейсом.
 
-1. Клонируйте репозиторий:
-```bash
-git clone https://github.com/your-username/gmail-api-tools.git
-cd gmail-api-tools
+---
+
+## 📚 Содержание
+- [Возможности](#-возможности)
+- [Архитектура](#-архитектура)
+- [Установка](#-установка)
+- [Подготовка Gmail API](#-подготовка-gmail-api)
+- [Аутентификация (2 варианта)](#-аутентификация-2-варианта)
+- [Автообновление токенов](#-автообновление-токенов)
+- [Отправка писем через Gmail API](#-отправка-писем-через-gmail-api)
+- [Отправка писем через SMTP](#-отправка-писем-через-smtp)
+- [Примеры](#-примеры)
+- [Структура проекта](#-структура-проекта)
+- [Безопасность](#-безопасность)
+- [FAQ](#-faq)
+- [Лицензия](#-лицензия)
+
+---
+
+## ✅ Возможности
+- Два варианта аутентификации:
+  - Локальный сервер (автоматически откроет браузер)
+  - Удалённая ссылка (сгенерируйте ссылку, получите код)
+- Автообновление токенов (refresh token) — бесшовно, без участия пользователя
+- Отправка писем через:
+  - Gmail API (официальный, безопасный способ)
+  - SMTP (с паролем приложения)
+- Поддержка вложений и массовых рассылок
+- Подробное логирование
+
+---
+
+## 🧭 Архитектура
+
+```mermaid
+flowchart TD
+  A[auth_local.py] -->|создаёт| T[token.json]
+  B[auth_remote.py] -->|создаёт| T
+  subgraph Common
+    U[auth_utils.py\n- get_valid_credentials\n- check_token_info\n- save_credentials]
+  end
+  T --> U
+  U --> G[universal_sender.py\n(Gmail API)]
+  S[smtp_sender.py]:::smtp
+  G --> Mail[(Письмо)]
+  S --> Mail
+
+  classDef smtp fill:#ffd9b3,stroke:#f0a64f,color:#333
 ```
 
-2. Установите зависимости:
+- `auth_local.py` и `auth_remote.py` отвечают только за получение первичного токена.
+- `auth_utils.py` централизует автообновление токенов и их диагностику.
+- `universal_sender.py` отправляет через Gmail API, читая и обновляя токен при надобности.
+- `smtp_sender.py` отправляет через SMTP (пароль приложения).
+
+---
+
+## 🛠 Установка
 ```bash
 pip install -r requirements.txt
 ```
+Положите `credentials.json` (OAuth 2.0 Client ID типа Desktop) в корень проекта.
 
-3. Настройте Gmail API:
-   - Перейдите в [Google Cloud Console](https://console.cloud.google.com/)
-   - Создайте новый проект
-   - Включите Gmail API
-   - Создайте OAuth 2.0 credentials
-   - Скачайте `credentials.json` в папку проекта
+---
 
-## 📁 Структура проекта
+## 🧰 Подготовка Gmail API
+1. Откройте Google Cloud Console → APIs & Services → Enable APIs & Services → включите Gmail API.
+2. Создайте OAuth 2.0 Client ID (тип Desktop Application).
+3. Скачайте `credentials.json` и положите рядом с кодом.
 
+---
+
+## 🔐 Аутентификация (2 варианта)
+Оба варианта создают `token.json` и включают автообновление (refresh token).
+
+### Вариант 1: локальный сервер (на своём ПК)
+```bash
+python auth_local.py
 ```
-gmail-api-tools/
-├── auth.py              # Онлайн аутентификация OAuth 2.0
-├── offline_auth.py      # Офлайн аутентификация и управление токенами
-├── smtp_sender.py       # Отправка через SMTP
-├── universal_sender.py  # Универсальный отправитель
-├── examples.py          # Примеры использования всех компонентов
-├── requirements.txt     # Зависимости
-├── README.md           # Документация
-└── credentials.json    # Файл credentials (добавить самостоятельно)
+- Откроется браузер, подтвердите доступ — готово.
+
+### Вариант 2: удалённая ссылка (для заказчиков)
+```bash
+python auth_remote.py
 ```
+- В консоли появится ссылка → перейдите → получите код → вставьте в консоль.
 
-## 🚀 Быстрый старт
-
-### 1. Первичная настройка
-
+### Проверка статуса токена
 ```python
-# Запустите аутентификацию
-python auth.py
+from auth_utils import check_token_info
+print(check_token_info())
 ```
 
-Следуйте инструкциям для получения токена доступа.
+---
 
-### 2. Проверка токена
+## ♻️ Автообновление токенов
+- Работает автоматически в `auth_utils.get_valid_credentials()`.
+- При каждом использовании Gmail API токен проверяется и, если нужно, обновляется и сохраняется обратно в `token.json`.
+- Никаких «повторных авторизаций раз в неделю» — система поддерживает токен в актуальном состоянии.
 
+---
+
+## ✉️ Отправка писем через Gmail API
+Минимальный пример:
 ```python
-# Проверьте валидность токена
-python offline_auth.py
-```
-
-### 3. Отправка тестового письма
-
-```python
-# Через API
 from universal_sender import UniversalGmailSender
 
 sender = UniversalGmailSender('api', token_file='token.json')
 sender.send_email(
-    'recipient@example.com',
-    'Тестовое письмо',
-    'Привет! Это тестовое письмо.'
+    to_email='recipient@example.com',
+    subject='Привет из Gmail API Tools',
+    body='Это письмо отправлено через Gmail API.'
 )
 ```
-
+С вложением:
 ```python
-# Через SMTP
-sender = UniversalGmailSender('smtp', 
-    email='your_email@gmail.com',
-    password='your_app_password'
-)
 sender.send_email(
-    'recipient@example.com',
-    'Тестовое письмо',
-    'Привет! Это тестовое письмо.'
+    to_email='recipient@example.com',
+    subject='Отчет',
+    body='См. вложение',
+    attachment_path='report.xlsx'
 )
 ```
-
-## 📚 Документация
-
-### auth.py - Онлайн аутентификация
-
-Основной файл для получения токена доступа через OAuth 2.0.
-
+Массовая отправка:
 ```python
-from auth import main
-main()  # Запуск интерактивной аутентификации
+recipients = ['a@example.com', 'b@example.com', 'c@example.com']
+sender.send_bulk_emails(recipients, 'Новости', 'Здравствуйте! Это рассылка.')
 ```
 
-### offline_auth.py - Офлайн аутентификация
+---
 
-Класс для работы с сохраненными токенами:
-
-```python
-from offline_auth import OfflineGmailAuth
-
-auth = OfflineGmailAuth()
-
-# Проверка токена
-if auth.check_token_validity():
-    print("✅ Токен валиден")
-    
-    # Получение информации
-    info = auth.get_token_info()
-    print(f"Email: {info['email']}")
-    
-    # Создание сервиса
-    service = auth.create_service()
-    
-    # Резервное копирование
-    auth.backup_token()
-```
-
-### smtp_sender.py - SMTP отправка
-
-Класс для отправки через SMTP:
-
+## 📨 Отправка через SMTP (пароль приложения)
 ```python
 from smtp_sender import SMTPGmailSender
 
 sender = SMTPGmailSender(
     email='your_email@gmail.com',
-    password='your_app_password'
+    password='your_app_password'  # пароль приложения из настроек Google
 )
-
-# Отправка одного письма
-sender.send_email(
-    'recipient@example.com',
-    'Тема письма',
-    'Текст письма',
-    attachment_path='file.pdf'  # опционально
-)
-
-# Массовая отправка
-recipients = ['user1@example.com', 'user2@example.com']
-sender.send_bulk_emails(recipients, 'Тема', 'Текст')
+sender.send_email('recipient@example.com', 'SMTP тест', 'Привет!')
 ```
-
-### universal_sender.py - Универсальный отправитель
-
-Универсальный класс для отправки с выбором метода:
-
-```python
-from universal_sender import UniversalGmailSender
-
-# API метод
-sender_api = UniversalGmailSender('api', token_file='token.json')
-sender_api.send_email('recipient@example.com', 'Тема', 'Текст')
-
-# SMTP метод
-sender_smtp = UniversalGmailSender('smtp', 
-    email='your_email@gmail.com',
-    password='your_app_password'
-)
-sender_smtp.send_email('recipient@example.com', 'Тема', 'Текст')
-
-# Массовая отправка
-recipients = ['user1@example.com', 'user2@example.com']
-sender_api.send_bulk_emails(recipients, 'Тема', 'Текст')
-```
-
-## 🔧 Настройка Gmail API
-
-### 1. Создание проекта в Google Cloud Console
-
-1. Перейдите на [Google Cloud Console](https://console.cloud.google.com/)
-2. Создайте новый проект
-3. Включите Gmail API в разделе "APIs & Services" > "Library"
-4. Перейдите в "APIs & Services" > "Credentials"
-5. Нажмите "Create Credentials" > "OAuth 2.0 Client IDs"
-6. Выберите "Desktop application"
-7. Скачайте JSON файл и переименуйте в `credentials.json`
-
-### 2. Настройка SMTP (для SMTP метода)
-
-1. Включите двухфакторную аутентификацию в Google Account
-2. Создайте пароль приложения:
-   - Перейдите в настройки безопасности Google Account
-   - В разделе "Вход в аккаунт Google" выберите "Пароли приложений"
-   - Создайте новый пароль для "Почта"
-3. Используйте этот пароль в SMTP настройках
-
-## 📝 Примеры использования
-
-### Пример 1: Автоматическая отправка отчетов
-
-```python
-from universal_sender import UniversalGmailSender
-from datetime import datetime
-import pandas as pd
-
-# Создаем отчет
-data = {'Колонка1': [1, 2, 3], 'Колонка2': ['A', 'B', 'C']}
-df = pd.DataFrame(data)
-excel_file = f'report_{datetime.now().strftime("%Y%m%d")}.xlsx'
-df.to_excel(excel_file, index=False)
-
-# Отправляем через API
-sender = UniversalGmailSender('api', token_file='token.json')
-sender.send_email(
-    'manager@company.com',
-    f'Отчет за {datetime.now().strftime("%d.%m.%Y")}',
-    'Отчет во вложении.',
-    attachment_path=excel_file
-)
-```
-
-### Пример 2: Массовая рассылка
-
-```python
-from smtp_sender import SMTPGmailSender
-
-# Список получателей
-recipients = [
-    'user1@example.com',
-    'user2@example.com',
-    'user3@example.com'
-]
-
-sender = SMTPGmailSender('your_email@gmail.com', 'your_app_password')
-sender.send_bulk_emails(
-    recipients,
-    'Важное уведомление',
-    'Это важное уведомление для всех пользователей.'
-)
-```
-
-### Пример 3: Проверка и обновление токена
-
-```python
-from offline_auth import OfflineGmailAuth
-
-auth = OfflineGmailAuth()
-
-# Проверяем токен
-if auth.check_token_validity():
-    print("✅ Токен работает")
-    
-    # Создаем резервную копию
-    auth.backup_token()
-    
-    # Получаем информацию
-    info = auth.get_token_info()
-    print(f"Email: {info['email']}")
-    print(f"Всего писем: {info['messages_total']}")
-else:
-    print("❌ Токен невалиден, запустите auth.py")
-```
-
-## 🔒 Безопасность
-
-- ✅ Токены сохраняются локально в `token.json`
-- ✅ Поддержка резервного копирования токенов
-- ✅ Автоматическое обновление истекших токенов
-- ✅ Проверка валидности токенов
-- ✅ Безопасная работа с паролями приложений
-
-## 📊 Логирование
-
-Все операции логируются с подробной информацией:
-
-```
-2024-01-15 10:30:15 [INFO] ✅ Gmail API инициализирован
-2024-01-15 10:30:16 [INFO] 📎 Вложение добавлено: report.xlsx
-2024-01-15 10:30:17 [INFO] ✅ Письмо отправлено через API на user@example.com
-```
-
-## 🐛 Устранение неполадок
-
-### Ошибка: "FileNotFoundError: credentials.json"
-
-**Решение:** Скачайте файл `credentials.json` из Google Cloud Console и поместите в папку проекта.
-
-### Ошибка: "Token expired"
-
-**Решение:** Запустите `offline_auth.py` - токен будет автоматически обновлен.
-
-### Ошибка SMTP: "Authentication failed"
-
-**Решение:** 
-1. Убедитесь, что включена двухфакторная аутентификация
-2. Используйте пароль приложения, а не обычный пароль
-3. Проверьте правильность email и пароля
-
-### Ошибка API: "Invalid Credentials"
-
-**Решение:** Запустите `auth.py` для получения нового токена.
-
-## 🤝 Вклад в проект
-
-1. Форкните репозиторий
-2. Создайте ветку для новой функции
-3. Внесите изменения
-4. Создайте Pull Request
-
-## 📄 Лицензия
-
-MIT License - см. файл LICENSE для подробностей.
-
-## 🙏 Благодарности
-
-- Google Gmail API
-- Python email libraries
-- Python email libraries
+Подсказки:
+- Включите двухфакторную аутентификацию в аккаунте Google.
+- Создайте «пароль приложения» для Почты и используйте его, а не обычный пароль.
 
 ---
 
-**Создано с ❤️ для автоматизации работы с Gmail** 
+## 🧪 Примеры
+Запустите полноценные, самодостаточные примеры:
+```bash
+python examples.py
+```
+
+---
+
+## 🗂 Структура проекта
+```
+Gmail API Tools/
+├── auth_local.py        # Локальная авторизация (run_local_server)
+├── auth_remote.py       # Удалённая авторизация (ссылка + код)
+├── auth_utils.py        # Общее: автообновление и утилиты токенов
+├── universal_sender.py  # Отправка через Gmail API (читает/обновляет token.json)
+├── smtp_sender.py       # Отправка через SMTP (пароль приложения)
+├── examples.py          # Примеры использования
+├── requirements.txt     # Зависимости
+├── LICENSE              # MIT
+└── README.md            # Эта документация
+```
+
+---
+
+## 🔐 Безопасность
+- Никогда не коммитьте `credentials.json` и `token.json` в публичный репозиторий — правила уже добавлены в `.gitignore`.
+- Для SMTP используйте только «пароль приложения».
+- Ограничивайте доступ к машинам/скриптам, где лежит `token.json`.
+
+---
+
+## ❓ FAQ
+**Q: Через неделю получаю invalid_grant. Что делать?**  
+A: В проекте реализовано автообновление через refresh token. Убедитесь, что `token.json` создан через один из скриптов (`auth_local.py`/`auth_remote.py`). При отправке писем вызывается `get_valid_credentials()` — токен будет обновлён автоматически.
+
+**Q: Можно ли использовать только SMTP?**  
+A: Да. Используйте `smtp_sender.py` и пароль приложения Google.
+
+**Q: Можно ли отправлять вложения?**  
+A: Да, укажите `attachment_path` в методе `send_email`.
+
+---
+
+## 📄 Лицензия
+MIT — свободно используйте, форкайте, дополняйте. Если инструмент оказался полезен — поставьте ⭐️ в репозитории! 

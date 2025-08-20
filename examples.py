@@ -8,7 +8,7 @@ import pandas as pd
 from datetime import datetime
 from universal_sender import UniversalGmailSender
 from smtp_sender import SMTPGmailSender
-from offline_auth import OfflineGmailAuth
+from auth_utils import check_token_info
 
 def example_1_api_send():
     """Пример 1: Отправка через Gmail API"""
@@ -56,33 +56,9 @@ def example_2_smtp_send():
     except Exception as e:
         print(f"❌ Ошибка: {e}")
 
-def example_3_bulk_send():
-    """Пример 3: Массовая отправка"""
-    print("\n=== Пример 3: Массовая отправка ===")
-    
-    recipients = [
-        'user1@example.com',
-        'user2@example.com',
-        'user3@example.com'
-    ]
-    
-    try:
-        sender = UniversalGmailSender('api', token_file='token.json')
-        
-        success_count, total_count = sender.send_bulk_emails(
-            recipients,
-            'Массовая рассылка',
-            'Это тестовое письмо массовой рассылки.\n\nС уважением,\nGmail API Tools'
-        )
-        
-        print(f"📊 Отправлено: {success_count}/{total_count}")
-        
-    except Exception as e:
-        print(f"❌ Ошибка: {e}")
-
-def example_4_with_attachment():
-    """Пример 4: Отправка с вложением"""
-    print("\n=== Пример 4: Отправка с вложением ===")
+def example_3_with_attachment():
+    """Пример 3: Отправка с вложением"""
+    print("\n=== Пример 3: Отправка с вложением ===")
     
     # Создаем тестовый Excel файл
     data = {
@@ -114,94 +90,51 @@ def example_4_with_attachment():
     except Exception as e:
         print(f"❌ Ошибка: {e}")
 
-def example_5_token_management():
-    """Пример 5: Управление токенами"""
-    print("\n=== Пример 5: Управление токенами ===")
+def example_4_bulk_send():
+    """Пример 4: Массовая отправка"""
+    print("\n=== Пример 4: Массовая отправка ===")
     
-    auth = OfflineGmailAuth()
+    recipients = [
+        'user1@example.com',
+        'user2@example.com',
+        'user3@example.com'
+    ]
     
-    # Проверяем токен
-    if auth.check_token_validity():
-        print("✅ Токен валиден")
+    try:
+        sender = UniversalGmailSender('api', token_file='token.json')
         
-        # Получаем информацию
-        info = auth.get_token_info()
-        if info:
-            print(f"📧 Email: {info['email']}")
-            print(f"📬 Всего писем: {info['messages_total']}")
-            print(f"🧵 Всего тем: {info['threads_total']}")
-            print(f"⏰ Истекает: {info['expires_at']}")
+        success_count, total_count = sender.send_bulk_emails(
+            recipients,
+            'Массовая рассылка',
+            'Это тестовое письмо массовой рассылки.\n\nС уважением,\nGmail API Tools'
+        )
         
-        # Создаем резервную копию
-        if auth.backup_token():
-            print("✅ Резервная копия создана")
+        print(f"📊 Отправлено: {success_count}/{total_count}")
         
+    except Exception as e:
+        print(f"❌ Ошибка: {e}")
+
+def example_5_token_check():
+    """Пример 5: Проверка токена"""
+    print("\n=== Пример 5: Проверка токена ===")
+    
+    info = check_token_info()
+    if info:
+        print("✅ Токен найден и информация получена")
     else:
-        print("❌ Токен невалиден")
-        print("💡 Запустите auth.py для создания нового токена")
-
-def example_6_compare_methods():
-    """Пример 6: Сравнение методов отправки"""
-    print("\n=== Пример 6: Сравнение методов отправки ===")
-    
-    test_email = 'test@example.com'
-    subject = f'Сравнение методов {datetime.now().strftime("%H:%M")}'
-    body = 'Это тестовое письмо для сравнения методов отправки.'
-    
-    # API метод
-    print("📧 Тестирую API метод...")
-    try:
-        sender_api = UniversalGmailSender('api', token_file='token.json')
-        api_success = sender_api.send_email(test_email, subject, body)
-        print(f"API результат: {'✅' if api_success else '❌'}")
-    except Exception as e:
-        print(f"API ошибка: {e}")
-    
-    # SMTP метод
-    print("📧 Тестирую SMTP метод...")
-    try:
-        sender_smtp = UniversalGmailSender('smtp', 
-            email='your_email@gmail.com',
-            password='your_app_password'
-        )
-        smtp_success = sender_smtp.send_email(test_email, subject, body)
-        print(f"SMTP результат: {'✅' if smtp_success else '❌'}")
-    except Exception as e:
-        print(f"SMTP ошибка: {e}")
-
-def example_7_error_handling():
-    """Пример 7: Обработка ошибок"""
-    print("\n=== Пример 7: Обработка ошибок ===")
-    
-    # Тест с несуществующим токеном
-    print("🔍 Тест с несуществующим токеном...")
-    try:
-        sender = UniversalGmailSender('api', token_file='nonexistent.json')
-    except FileNotFoundError as e:
-        print(f"✅ Правильно обработана ошибка: {e}")
-    
-    # Тест с неверными SMTP данными
-    print("🔍 Тест с неверными SMTP данными...")
-    try:
-        sender = UniversalGmailSender('smtp', 
-            email='invalid@email.com',
-            password='wrong_password'
-        )
-    except ValueError as e:
-        print(f"✅ Правильно обработана ошибка: {e}")
+        print("❌ Токен не найден")
+        print("💡 Запустите python auth.py для создания токена")
 
 def main():
-    """Запуск всех примеров"""
+    """Запуск примеров"""
     print("🚀 Gmail API Tools - Примеры использования\n")
     
     # Запускаем примеры
     example_1_api_send()
     example_2_smtp_send()
-    example_3_bulk_send()
-    example_4_with_attachment()
-    example_5_token_management()
-    example_6_compare_methods()
-    example_7_error_handling()
+    example_3_with_attachment()
+    example_4_bulk_send()
+    example_5_token_check()
     
     print("\n✨ Все примеры выполнены!")
 

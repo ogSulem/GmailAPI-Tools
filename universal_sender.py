@@ -55,21 +55,25 @@ class UniversalGmailSender:
             raise ImportError("Для SMTP метода нужен модуль smtplib")
     
     def _init_api(self):
-        """Инициализация API"""
-        token_file = self.kwargs.get('token_file', 'token.json')
+        """Инициализация API с автоматическим обновлением токенов"""
+        from auth_utils import get_valid_credentials
         
-        if not os.path.exists(token_file):
-            raise FileNotFoundError(f"Файл токена не найден: {token_file}")
+        token_file = self.kwargs.get('token_file', 'token.json')
+        credentials_file = self.kwargs.get('credentials_file', 'credentials.json')
         
         try:
-            self.creds = Credentials.from_authorized_user_file(
-                token_file, 
-                ['https://www.googleapis.com/auth/gmail.send']
-            )
+            # Используем улучшенную функцию аутентификации
+            self.creds = get_valid_credentials(credentials_file, token_file)
+            
+            if not self.creds or not self.creds.valid:
+                raise Exception("Не удалось получить валидные credentials")
+            
             self.service = build('gmail', 'v1', credentials=self.creds)
             logging.info("✅ Gmail API инициализирован")
             
         except Exception as e:
+            logging.error(f"❌ Ошибка инициализации API: {str(e)}")
+            logging.info("💡 Запустите python auth.py для создания нового токена")
             raise Exception(f"Ошибка инициализации API: {str(e)}")
     
     def send_email(self, to_email, subject, body, attachment_path=None):
