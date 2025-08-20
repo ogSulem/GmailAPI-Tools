@@ -51,16 +51,16 @@
 ## 🧭 Архитектура
 
 ```mermaid
-flowchart TD
+graph TD
   A[auth_local.py] -->|создаёт| T[token.json]
   B[auth_remote.py] -->|создаёт| T
   subgraph Common
-    U[auth_utils.py\n- get_valid_credentials\n- check_token_info\n- save_credentials]
+    U["auth_utils.py<br/>- get_valid_credentials<br/>- check_token_info<br/>- save_credentials"]
   end
   T --> U
-  U --> G[universal_sender.py\n(Gmail API)]
+  U --> G["universal_sender.py<br/>(Gmail API)"]
   S[smtp_sender.py]:::smtp
-  G --> Mail[(Письмо)]
+  G --> Mail
   S --> Mail
 
   classDef smtp fill:#ffd9b3,stroke:#f0a64f,color:#333
